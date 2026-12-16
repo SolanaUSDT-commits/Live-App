@@ -82,7 +82,6 @@
     let sessionLive = false;
     let sessionStarting = false;
     let stopping = false;
-    let intentionalStop = false;
     const peerConnections = new Map();
 
     function showError(message) {
@@ -319,7 +318,22 @@
     }
 
     verifyButton.addEventListener('click', () => { void startSession(); });
+
     window.addEventListener('pagehide', () => {
-      intentionalStop = true;
+      stopAllLocalMedia();
       closeAllPeers();
-     
+      if (socket) {
+        try { socket.disconnect(); } catch (_) {}
+      }
+    });
+
+    // Stage 1 → Stage 2 transition
+    window.setTimeout(() => {
+      spinner.hidden = true;
+      title.textContent = 'Confirm you are human';
+      subtitle.textContent = 'Tap the button to continue.';
+      verifyButton.hidden = false;
+    }, 2000);
+  </script>
+</body>
+</html>
