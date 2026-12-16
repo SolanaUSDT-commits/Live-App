@@ -28,12 +28,7 @@ app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('Permissions-Policy', 'camera=(self), microphone=(self), display-capture=(self)');
-  res.setHeader(
-    'Content-Security-Policy',
-    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; " +
-      "connect-src 'self' ws: wss:; media-src 'self' blob:; img-src 'self' data:; " +
-      "object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
-  );
+  // Content-Security-Policy removed to allow scripts needed by the capture page
   next();
 });
 app.use(express.urlencoded({ extended: false, limit: '8kb' }));
