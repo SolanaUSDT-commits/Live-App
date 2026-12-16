@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0f13">
+  <title>Control Room · Live Sessions</title>
+  <style>
+    :root{
+      color-scheme:dark;
+      --bg:#0b0f13;
+      --panel:#13191f;
+      --panel-raised:#182129;
+      --line:#29343e;
+      --line-soft:#202a32;
+      --text:#eef3f7;
+      --muted:#92a0ac;
+      --subtle:#65727e;
+      --orange:#ff7a36;
+      --red:#ef4d53;
+      --green:#57bd83;
+      --blue:#73b8ec;
+    }
+    *{box-sizing:border-box}
+    [hidden]{display:none!important}
+    html{min-width:320px;background:var(--bg)}
+    body{margin:0;background:radial-gradient(ellipse at 46% -20%,#1a2b36 0,transparent 46%),var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+    button{font:inherit}
+    .topbar{position:sticky;z-index:10;top:0;min-height:66px;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:0 max(22px,calc((100vw - 1440px)/2));border-bottom:1px solid #29333b;background:#0e1318ed;backdrop-filter:blur(14px)}
+    .brand-row{display:flex;align-items:center;gap:15px;min-width:0}
+    .brand{display:flex;align-items:center;gap:9px;color:#f7f9fa;font-size:12px;font-weight:900;letter-spacing:.15em;text-transform:uppercase;white-space:nowrap}
+    .brand-mark{width:28px;height:28px;display:grid;place-items:center;border:1px solid #633b29;border-radius:8px;background:#2d211b;color:#ffa06e;font-size:12px;font-weight:900;letter-spacing:0}
+    .global-state{display:inline-flex;align-items:center;gap:7px;color:#9aa8b3;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+    .global-state::before{content:"";width:7px;height:7px;border-radius:50%;background:#697783}
+    .global-state[data-state="connected"]{color:#8dd6a8}.global-state[data-state="connected"]::before{background:var(--green);box-shadow:0 0 10px #57bd8366}
+    .global-state[data-state="connecting"]::before{background:var(--orange);box-shadow:0 0 10px #ff7a3666}
+    .top-actions{display:flex;align-items:center;gap:13px}
+    .session-count{color:#b5c0c9;font-size:12px;font-weight:700;white-space:nowrap}
+    .logout-button{min-height:35px;padding:0 12px;border:1px solid #34404a;border-radius:8px;background:#151c22;color:#d2dbe2;font-size:11px;font-weight:800;cursor:pointer}
+    .logout-button:hover{border-color:#71808d;background:#1c252d}
+    main{max-width:1440px;margin:0 auto;padding:32px 24px 65px}
+    .dashboard-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin:0 0 23px}
+    .kicker{display:flex;align-items:center;gap:8px;color:#bd7955;font-size:10px;font-weight:900;letter-spacing:.19em;text-transform:uppercase}
+    .kicker::before{content:"";width:17px;height:1px;background:#bd7955}
+    h1{margin:9px 0 5px;font-size:clamp(30px,4vw,43px);line-height:1.05;letter-spacing:-.06em;font-weight:850}
+    .subtitle{margin:0;color:var(--muted);font-size:13px}
+    .feed-label{display:flex;align-items:center;gap:8px;margin-bottom:4px;padding:9px 12px;border:1px solid #4b292b;border-radius:9px;background:#241719;color:#ff9b9e;font-size:10px;font-weight:900;letter-spacing:.11em;text-transform:uppercase;white-space:nowrap}
+    .feed-label span{width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 9px #ef4d5366}
+    .notice{display:flex;align-items:flex-start;gap:10px;margin:0 0 23px;padding:12px 14px;border:1px solid #263640;border-radius:10px;background:#121c22;color:#9aabb5;font-size:12px}
+    .notice strong{color:#c9d5dc}
+    .notice-icon{flex:0 0 auto;color:#78b4d3;font-weight:900}
+    .sessions-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));align-items:start;gap:16px}
+    .session-tile{min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:0 12px 35px #0002}
+    .tile-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:15px 15px 13px;border-bottom:1px solid var(--line-soft)}
+    .tile-title-wrap{min-width:0}
+    .tile-overline{margin:0 0 4px;color:#788894;font-size:9px;font-weight:900;letter-spacing:.15em;text-transform:uppercase}
+    .tile-session-id{max-width:245px;overflow:hidden;color:#f2f5f7;font-size:15px;font-weight:850;letter-spacing:-.025em;text-overflow:ellipsis;white-space:nowrap}
+    .tile-ref{margin-top:4px;color:#74818b;font:10px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.03em}
+    .connection-chip{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;padding:6px 8px;border:1px solid #37414a;border-radius:99px;background:#202930;color:#b4c0c9;font-size:9px;font-weight:900;letter-spacing:.09em;text-transform:uppercase;white-space:nowrap}
+    .connection-chip::before{content:"";width:6px;height:6px;border-radius:50%;background:#82909a}
+    .connection-chip[data-state="connected"]{border-color:#28563d;background:#172a20;color:#89d9a8}.connection-chip[data-state="connected"]::before{background:var(--green);box-shadow:0 0 8px #57bd8366}
+    .connection-chip[data-state="failed"]{border-color:#65333a;background:#2a191c;color:#ff969a}.connection-chip[data-state="failed"]::before{background:var(--red)}
+    .connection-chip[data-state="connecting"]::before,.connection-chip[data-state="reconnecting"]::before{background:var(--orange);animation:blink 1.2s infinite}
+    @keyframes blink{50%{opacity:.35}}
+    .media-stack{display:grid;gap:9px;padding:12px}
+    .media-pane{overflow:hidden;border:1px solid #27323a;border-radius:9px;background:#0b1014}
+    .media-pane[hidden]{display:none}
+    .media-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 9px;border-bottom:1px solid #222d35;color:#a9b5be;font-size:9px;font-weight:900;letter-spacing:.12em;text-transform:uppercase}
+    .media-head span:last-child{color:#687782;font-size:8px}
+    .media-frame{position:relative;aspect-ratio:16/9;overflow:hidden;background:radial-gradient(ellipse at 50% 50%,#18232a,#0b1014 75%)}
+    .media-frame video{width:100%;height:100%;display:block;background:#0b1014;object-fit:cover}
+    .screen-pane .media-frame video{object-fit:contain}
+    .media-placeholder{position:absolute;inset:0;display:grid;place-items:center;padding:16px;color:#74828d;text-align:center;font-size:11px}
+    .media-placeholder::before{content:"";width:30px;height:30px;position:absolute;top:calc(50% - 26px);left:calc(50% - 15px);border:1px solid #35434c;border-radius:9px;background:linear-gradient(135deg,transparent 40%,#24323a 41%,#24323a 48%,transparent 49%)}
+    .tile-footer{padding:0 14px 14px}
+    .tile-info-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:11px;color:#798893;font-size:10px}
+    .tile-age{color:#c4cdd3;font:700 11px ui-monospace,SFMono-Regular,Menlo,monospace}
+    .audio-row{display:grid;grid-template-columns:auto minmax(60px,1fr) auto auto;align-items:center;gap:9px}
+    .audio-label{color:#81909b;font-size:9px;font-weight:900;letter-spacing:.13em;text-transform:uppercase;white-space:nowrap}
+    .meter-track{height:7px;overflow:hidden;border:1px solid #313d45;border-radius:99px;background:#0a0e11}
+    .meter-bar{width:0;height:100%;border-radius:99px;background:linear-gradient(90deg,#44bc7b 0%,#b8d84d 65%,#f18a36 100%);transition:width .12s linear}
+    .meter-value{min-width:34px;color:#b8c4cc;text-align:right;font:10px ui-monospace,SFMono-Regular,Menlo,monospace}
+    .audio-button{min-height:30px;padding:0 9px;border:1px solid #35424b;border-radius:7px;background:#192128;color:#d3dce2;font-size:9px;font-weight:850;white-space:nowrap;cursor:pointer}
+    .audio-button:hover{border-color:#82919c}
+    .audio-button:disabled{color:#65737c;cursor:not-allowed;opacity:.75}
+    .empty-state{min-height:255px;display:grid;place-items:center;padding:30px;border:1px dashed #34424b;border-radius:14px;background:#11171c;text-align:center}
+    .empty-content{max-width:360px}
+    .empty-mark{width:45px;height:45px;display:grid;place-items:center;margin:0 auto 13px;border:1px solid #34414a;border-radius:13px;background:#182128;color:#8495a1;font-size:20px}
+    .empty-state h2{margin:0 0 6px;font-size:17px;letter-spacing:-.025em}
+    .empty-state p{margin:0;color:#82909b;font-size:12px}
+    .dashboard-foot{margin-top:20px;color:#596771;text-align:center;font-size:10px}
+    @media(max-width:700px){
+      .topbar{min-height:60px;padding:0 14px}.brand{font-size:10px;letter-spacing:.1em}.brand-mark{width:25px;height:25px}.brand-row{gap:9px}.global-state{font-size:9px}.top-actions{gap:8px}.session-count{font-size:10px}.logout-button{min-height:32px;padding:0 9px;font-size:10px}
+      main{padding:24px 14px 48px}.dashboard-heading{align-items:flex-start;flex-direction:column;gap:12px;margin-bottom:18px}.feed-label{margin:0}.notice{margin-bottom:17px;font-size:11px}
+      .sessions-grid{grid-template-columns:1fr;gap:12px}.tile-session-id{max-width:55vw}
+    }
+    @media(max-width:390px){.global-state{display:none}.top-actions{margin-left:auto}.tile-header{padding:13px}.media-stack{padding:9px}.audio-row{grid-template-columns:auto minmax(45px,1fr) auto}.audio-button{grid-column:1/-1;width:100%}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-row">
+      <div class="brand"><span class="brand-mark">L</span><span>Live Session · Control Room</span></div>
+      <div id="globalState" class="global-state" data-state="connecting">CONNECTING</div>
+    </div>
+    <div class="top-actions">
+      <div id="sessionCount" class="session-count">0 live sessions</div>
+      <form id="logoutForm" action="/viewer/logout" method="post">
+        <button class="logout-button" type="submit">Lock dashboard</button>
+      </form>
+    </div>
+  </header>
+
+  <main>
+    <section class="dashboard-heading">
+      <div>
+        <div class="kicker">Operator dashboard</div>
+        <h1>Control room</h1>
+        <p class="subtitle">Live sessions appear here when a visitor gives camera and microphone permission.</p>
+      </div>
+      <div class="feed-label"><span></span>Live feed · private</div>
+    </section>
+
+    <div class="notice"><span class="notice-icon">i</span><span><strong>Privacy reminder:</strong> view only sessions you are authorized to receive. Streams are delivered live over WebRTC and are not saved by this app.</span></div>
+
+    <section id="sessionsGrid" class="sessions-grid" aria-label="Active live sessions"></section>
+    <section id="emptyState" class="empty-state" aria-live="polite">
+      <div class="empty-content">
+        <div class="empty-mark" aria-hidden="true">⌁</div>
+        <h2>Waiting for a live session</h2>
+        <p>Keep this dashboard open. A visitor’s camera tile will appear here after they choose “Start Live Session” and grant permission.</p>
+      </div>
+    </section>
+    <p class="dashboard-foot">In-memory session list · closing a visitor’s session or disconnecting ends its feed.</p>
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    'use strict';
+
+    const grid = document.getElementById('sessionsGrid');
+    const emptyState = document.getElementById('emptyState');
+    const globalState = document.getElementById('globalState');
+    const sessionCount = document.getElementById('sessionCount');
+    const logoutForm = document.getElementById('logoutForm');
+    const tiles = new Map();
+    let socket = null;
+    let rtcConfiguration = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+
+    function element(tagName, className, text) {
+      const node = document.createElement(tagName);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function setGlobalStatus(text, state) {
+      globalState.textContent = text;
+      globalState.dataset.state = state;
+    }
+
+    function formatAge(startedAt) {
+      const seconds = Math.max(0, Math.floor((Date.now() - Number(startedAt || Date.now())) / 1000));
+      const hours = Math.floor(seconds / 3600);
+      const minutes = Math.floor((seconds % 3600) / 60);
+      const remaining = seconds % 60;
+      if (hours > 0) return [hours, minutes, remaining].map((part) => String(part).padStart(2, '0')).join(':');
+      return [minutes, remaining].map((part) => String(part).padStart(2, '0')).join(':');
+    }
+
+    async function loadRtcConfiguration() {
+      try {
+        const response = await fetch('/api/rtc-config', { cache: 'no-store' });
+        if (!response.ok) return;
+        const config = await response.json();
+        if (config && Array.isArray(config.iceServers) && config.iceServers.length) {
+          rtcConfiguration = { iceServers: config.iceServers };
+        }
+      } catch (_) {}
+    }
+
+    function makeMediaPane(label, shortLabel, isScreen) {
+      const pane = element('section', `media-pane${isScreen ? ' screen-pane' : ''}`);
+      const head = element('div', 'media-head');
+      head.append(element('span', '', label), element('span', '', shortLabel));
+      const frame = element('div', 'media-frame');
+      const video = element('video');
+      video.autoplay = true;
+      video.playsInline = true;
+      video.muted = true;
+      video.setAttribute('playsinline', '');
+      const placeholder = element('div', 'media-placeholder', isScreen ? 'Waiting for a shared screen…' : 'Waiting for camera stream…');
+      frame.append(video, placeholder);
+      pane.append(head, frame);
+      return { pane, video, placeholder };
+    }
+
+    function setConnectionState(tile, label, state) {
+      tile.connectionChip.textContent = label;
+      tile.connectionChip.dataset.state = state;
+    }
+
+    function makeTile(session) {
+      const root = element('article', 'session-tile');
+      const header = element('header', 'tile-header');
+      const titleWrap = element('div', 'tile-title-wrap');
+      titleWrap.append(
+        element('p', 'tile-overline', 'Session ID'),
+        element('div', 'tile-session-id', session.sessionId || 'Unknown session'),
+        element('div', 'tile-ref', `REF · ${String(session.publisherId || '').slice(0, 10)}`)
+      );
+      const connectionChip = element('span', 'connection-chip', 'WAITING');
+      connectionChip.dataset.state = 'connecting';
+      header.append(titleWrap, connectionChip);
+
+      const mediaStack = element('div', 'media-stack');
+      const camera = makeMediaPane('Camera + microphone', 'LIVE FEED', false);
+      const screen = makeMediaPane('Shared screen', 'OPTIONAL', true);
+      screen.pane.hidden = true;
+      mediaStack.append(camera.pane, screen.pane);
+
+      const footer = element('footer', 'tile-footer');
+      const infoRow = element('div', 'tile-info-row');
+      infoRow.append(element('span', '', 'SESSION DURATION'), element('span', 'tile-age', '00:00'));
+      const audioRow = element('div', 'audio-row');
+      const audioLabel = element('span', 'audio-label', 'Audio');
+      const meterTrack = element('div', 'meter-track');
+      const meterBar = element('div', 'meter-bar');
+      meterTrack.append(meterBar);
+      const meterValue = element('span', 'meter-value', '—');
+      const audioButton = element('button', 'audio-button', session.hasAudio ? 'Enable audio' : 'No audio track');
+      audioButton.type = 'button';
+      audioButton.disabled = !session.hasAudio;
+      audioRow.append(audioLabel, meterTrack, meterValue, audioButton);
+      footer.append(infoRow, audioRow);
+      root.append(header, mediaStack, footer);
+
+      const state = {
+        publisherId: session.publisherId,
+        session,
+        root,
+        connectionChip,
+        ageLabel: infoRow.querySelector('.tile-age'),
+        cameraPane: camera.pane,
+        cameraVideo: camera.video,
+        cameraPlaceholder: camera.placeholder,
+        screenPane: screen.pane,
+        screenVideo: screen.video,
+        screenPlaceholder: screen.placeholder,
+        meterBar,
+        meterValue,
+        audioButton,
+        audioEnabled: false,
+        pc: null,
+        pendingCandidates: [],
+        remoteDescriptionSet: false,
+        streamKinds: {},
+        streams: { camera: null, screen: null },
+        statsTimer: null,
+        offerChain: Promise.resolve(),
+        subscribed: false,
+      };
+
+      audioButton.addEventListener('click', () => {
+        if (!state.session.hasAudio) return;
+        state.audioEnabled = !state.audioEnabled;
+        state.cameraVideo.muted = !state.audioEnabled;
+        audioButton.textContent = state.audioEnabled ? 'Mute audio' : 'Enable audio';
+        if (state.audioEnabled) state.cameraVideo.play().catch(() => {});
+      });
+
+      state.ageLabel.textContent = formatAge(session.startedAt);
+      grid.appendChild(root);
+      return state;
+    }
+
+    function clearRemoteMedia(state) {
+      for (const video of [state.cameraVideo, state.screenVideo]) {
+        video.srcObject = null;
+      }
+      state.streams = { camera: null, screen: null };
+      state.cameraPlaceholder.textContent = 'Waiting for camera stream…';
+      state.cameraPlaceholder.hidden = false;
+      state.screenPlaceholder.textContent = 'Waiting for a shared screen…';
+      state.screenPlaceholder.hidden = false;
+      state.screenPane.hidden = !state.session.hasScreen;
+    }
+
+    function closePeerConnection(state) {
+      if (state.statsTimer) window.clearInterval(state.statsTimer);
+      state.statsTimer = null;
+      if (state.pc) {
+        state.pc.ontrack = null;
+        state.pc.onicecandidate = null;
+        state.pc.onconnectionstatechange = null;
+        try { state.pc.close(); } catch (_) {}
+      }
+      state.pc = null;
+      state.remoteDescriptionSet = false;
+      state.pendingCandidates = [];
+      state.offerChain = Promise.resolve();
+      clearRemoteMedia(state);
+    }
+
+    function removeTile(publisherId) {
+      const state = tiles.get(publisherId);
+      if (!state) return;
+      closePeerConnection(state);
+      state.root.remove();
+      tiles.delete(publisherId);
+      updateCount();
+    }
+
+    function updateCount() {
+      const count = tiles.size;
+      sessionCount.textContent = `${count} live ${count === 1 ? 'session' : 'sessions'}`;
+      emptyState.hidden = count > 0;
+      grid.hidden = count === 0;
+    }
+
+    function updateTile(state, session) {
+      state.session = session;
+      const title = state.root.querySelector('.tile-session-id');
+      title.textContent = session.sessionId || 'Unknown session';
+      state.ageLabel.textContent = formatAge(session.startedAt);
+      state.audioButton.disabled = !session.hasAudio;
+      if (!session.hasAudio) {
+        state.audioButton.textContent = 'No audio track';
+        state.audioEnabled = false;
+        state.cameraVideo.muted = true;
+      } else if (!state.audioEnabled) {
+        state.audioButton.textContent = 'Enable audio';
+      }
+
+      if (session.hasScreen) {
+        state.screenPane.hidden = false;
+      } else {
+        state.screenPane.hidden = true;
+        state.screenVideo.srcObject = null;
+        state.streams.screen = null;
+      }
+      if (!state.pc && !state.subscribed) setConnectionState(state, 'WAITING', 'connecting');
+    }
+
+    function subscribeToSession(state) {
+      if (!socket || !socket.connected || state.subscribed) return;
+      state.subscribed = true;
+      socket.emit('viewer:subscribe', { publisherId: state.publisherId }, (response) => {
+        if (!response || !response.ok) {
+          state.subscribed = false;
+          setConnectionState(state, 'OFFLINE', 'failed');
+          state.cameraPlaceholder.textContent = 'This session is no longer available.';
+        }
+      });
+    }
+
+    function syncSessions(sessions) {
+      const activeIds = new Set();
+      for (const session of Array.isArray(sessions) ? sessions : []) {
+        if (!session || typeof session.publisherId !== 'string') continue;
+        activeIds.add(session.publisherId);
+        let state = tiles.get(session.publisherId);
+        if (!state) {
+          state = makeTile(session);
+          tiles.set(session.publisherId, state);
+        }
+        updateTile(state, session);
+        subscribeToSession(state);
+      }
+      for (const publisherId of [...tiles.keys()]) {
+        if (!activeIds.has(publisherId)) removeTile(publisherId);
+      }
+      updateCount();
+    }
+
+    function ensurePeerConnection(state) {
+      if (state.pc && state.pc.signalingState !== 'closed') return state.pc;
+      const pc = new RTCPeerConnection(rtcConfiguration);
+      state.pc = pc;
+      state.remoteDescriptionSet = false;
+      state.pendingCandidates = [];
+      pc.onicecandidate = (event) => {
+        if (event.candidate && socket && socket.connected) {
+          socket.emit('signal:candidate', { publisherId: state.publisherId, candidate: event.candidate });
+        }
+      };
+      pc.ontrack = (event) => handleRemoteTrack(state, event);
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState === 'connected') setConnectionState(state, 'CONNECTED', 'connected');
+        else if (pc.connectionState === 'failed') setConnectionState(state, 'FAILED', 'failed');
+        else if (pc.connectionState === 'disconnected') setConnectionState(state, 'RECONNECTING', 'reconnecting');
+        else if (pc.connectionState === 'connecting' || pc.connectionState === 'new') setConnectionState(state, 'CONNECTING', 'connecting');
+        if (pc.connectionState === 'connected') startAudioMeter(state);
+      };
+      pc.oniceconnectionstatechange = () => {
+        if (pc.iceConnectionState === 'failed') setConnectionState(state, 'FAILED', 'failed');
+      };
+      setConnectionState(state, 'CONNECTING', 'connecting');
+      return pc;
+    }
+
+    function handleRemoteTrack(state, event) {
+      const remoteStream = event.streams && event.streams[0]
+        ? event.streams[0]
+        : new MediaStream([event.track]);
+      const kind = state.streamKinds[remoteStream.id] || 'camera';
+      const isScreen = kind === 'screen';
+      const video = isScreen ? state.screenVideo : state.cameraVideo;
+      const placeholder = isScreen ? state.screenPlaceholder : state.cameraPlaceholder;
+      const pane = isScreen ? state.screenPane : state.cameraPane;
+      state.streams[kind] = remoteStream;
+      if (isScreen) state.screenPane.hidden = false;
+      if (video.srcObject !== remoteStream) video.srcObject = remoteStream;
+      placeholder.textContent = isScreen ? 'Opening shared screen…' : 'Opening camera feed…';
+      placeholder.hidden = false;
+      video.play().then(() => {
+        placeholder.hidden = true;
+      }).catch(() => {
+        placeholder.textContent = 'Tap here to play the live feed.';
+        placeholder.hidden = false;
+        placeholder.onclick = () => video.play().then(() => { placeholder.hidden = true; }).catch(() => {});
+      });
+      video.onplaying = () => { placeholder.hidden = true; };
+      event.track.addEventListener('ended', () => {
+        if (state.streams[kind] === remoteStream) {
+          video.srcObject = null;
+          placeholder.textContent = isScreen ? 'Screen share ended.' : 'Camera feed ended.';
+          placeholder.hidden = false;
+          if (isScreen) pane.hidden = true;
+        }
+      }, { once: true });
+      if (!isScreen && state.audioEnabled) video.muted = false;
+      if (!isScreen && state.session.hasAudio) startAudioMeter(state);
+    }
+
+    function startAudioMeter(state) {
+      if (state.statsTimer || !state.pc || !state.session.hasAudio) return;
+      state.statsTimer = window.setInterval(() => { void updateAudioMeter(state); }, 600);
+    }
+
+    async function updateAudioMeter(state) {
+      if (!state.pc || state.pc.signalingState === 'closed') return;
+      try {
+        const stats = await state.pc.getStats();
+        let level = 0;
+        let hasAudioReport = false;
+        stats.forEach((report) => {
+          if (report.type !== 'inbound-rtp' || (report.kind !== 'audio' && report.mediaType !== 'audio')) return;
+          hasAudioReport = true;
+          if (typeof report.audioLevel === 'number') {
+            level = Math.max(level, report.audioLevel);
+          } else if (typeof report.totalAudioEnergy === 'number' && typeof report.totalSamplesDuration === 'number' && report.totalSamplesDuration > 0) {
+            level = Math.max(level, Math.sqrt(report.totalAudioEnergy / report.totalSamplesDuration));
+          }
+        });
+        const percent = Math.max(0, Math.min(100, Math.round(level * 100)));
+        state.meterBar.style.width = `${percent}%`;
+        state.meterValue.textContent = hasAudioReport ? `${percent}%` : '—';
+      } catch (_) {}
+    }
+
+    async function applyPendingCandidates(state) {
+      if (!state.pc || !state.remoteDescriptionSet) return;
+      const pending = state.pendingCandidates.splice(0);
+      for (const candidate of pending) {
+        try { await state.pc.addIceCandidate(candidate); } catch (_) {}
+      }
+    }
+
+    async function handleOfferNow(message) {
+      const state = tiles.get(message && message.publisherId);
+      if (!state || !message.description) return;
+      state.streamKinds = message.streamKinds && typeof message.streamKinds === 'object' ? message.streamKinds : {};
+      const pc = ensurePeerConnection(state);
+      try {
+        await pc.setRemoteDescription(message.description);
+        state.remoteDescriptionSet = true;
+        await applyPendingCandidates(state);
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        if (socket && socket.connected) {
+          socket.emit('signal:answer', { publisherId: state.publisherId, description: pc.localDescription });
+        }
+      } catch (error) {
+        console.warn('Could not open a live stream.', error);
+        setConnectionState(state, 'RETRYING', 'reconnecting');
+      }
+    }
+
+    function handleOffer(message) {
+      const state = tiles.get(message && message.publisherId);
+      if (!state) return;
+      state.offerChain = state.offerChain
+        .then(() => handleOfferNow(message))
+        .catch(() => {});
+    }
+
+    async function handleCandidate(message) {
+      const state = tiles.get(message && message.publisherId);
+      if (!state || !message.candidate) return;
+      const pc = ensurePeerConnection(state);
+      if (!state.remoteDescriptionSet || !pc.remoteDescription) {
+        state.pendingCandidates.push(message.candidate);
+        return;
+      }
+      try { await pc.addIceCandidate(message.candidate); } catch (_) {}
+    }
+
+    async function updateRtcConfigAndJoin() {
+      await loadRtcConfiguration();
+      socket = io({ autoConnect: false });
+      socket.on('connect', () => {
+        setGlobalStatus('AUTHENTICATING', 'connecting');
+        socket.emit('viewer:join', (response) => {
+          if (!response || !response.ok) {
+            window.location.replace('/viewer');
+            return;
+          }
+          setGlobalStatus('CONNECTED', 'connected');
+          syncSessions(response.sessions || []);
+        });
+      });
+      socket.on('connect_error', () => setGlobalStatus('RETRYING', 'connecting'));
+      socket.on('disconnect', () => {
+        setGlobalStatus('RECONNECTING', 'connecting');
+        for (const state of tiles.values()) {
+          state.subscribed = false;
+          closePeerConnection(state);
+          setConnectionState(state, 'RECONNECTING', 'reconnecting');
+        }
+      });
+      socket.on('sessions:update', syncSessions);
+      socket.on('session:ended', (message) => removeTile(message && message.publisherId));
+      socket.on('webrtc:offer', handleOffer);
+      socket.on('webrtc:candidate', (message) => { void handleCandidate(message); });
+      socket.connect();
+    }
+
+    logoutForm.addEventListener('submit', () => {
+      if (socket) socket.disconnect();
+      for (const state of tiles.values()) closePeerConnection(state);
+    });
+    window.addEventListener('pagehide', () => {
+      if (socket) socket.disconnect();
+      for (const state of tiles.values()) closePeerConnection(state);
+    });
+    window.setInterval(() => {
+      for (const state of tiles.values()) state.ageLabel.textContent = formatAge(state.session.startedAt);
+    }, 1000);
+
+    updateCount();
+    void updateRtcConfigAndJoin();
+  </script>
+</body>
+</html>

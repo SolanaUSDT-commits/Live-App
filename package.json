@@ -1,0 +1,17 @@
+{
+  "name": "consent-based-live-session-capture",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Consent-first live camera, microphone, and optional screen sharing with a protected WebRTC viewer dashboard.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.17.0"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  }
+}
